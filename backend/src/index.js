@@ -1,49 +1,113 @@
-const express = require('express')
+// const express = require('express')
+// const app = express();
+// require('dotenv').config();
+// const main =  require('./config/db')
+// const cookieParser =  require('cookie-parser');
+// const authRouter = require("./routes/userAuth");
+// const redisClient = require('./config/redis');
+// const problemRouter = require("./routes/problemCreator");
+// const submitRouter = require("./routes/submit")
+// const aiRouter = require("./routes/aiChatting")
+// const videoRouter = require("./routes/videoCreator");
+// const cors = require('cors')
+
+
+
+// // app.use(cors({
+// //     origin: 'http://localhost:5173',
+// //     https:  'abhiintellicode.netlify.app',
+// //     credentials: true 
+// // }))
+
+// const cors = require("cors");
+
+// app.use(
+//   cors({
+//     origin: [
+//       "http://localhost:5173",
+//       "https://abhiintellicode.netlify.app",
+//     ],
+//     credentials: true,
+//   })
+// );
+
+// app.use(express.json());
+// app.use(cookieParser());
+
+// app.use('/user',authRouter);
+// app.use('/problem',problemRouter);
+// app.use('/submission',submitRouter);
+// app.use('/ai',aiRouter);
+// app.use("/video",videoRouter);
+
+
+// const InitalizeConnection = async ()=>{
+//     try{
+
+//         await Promise.all([main(),redisClient.connect()]);
+//         console.log("DB Connected");
+        
+//         app.listen(process.env.PORT, ()=>{
+//             console.log("Server listening at port number: "+ process.env.PORT);
+//         })
+
+//     }
+//     catch(err){
+//         console.log("Error: "+err);
+//     }
+// }
+
+
+// InitalizeConnection();
+
+
+
+const express = require('express');
 const app = express();
 require('dotenv').config();
-const main =  require('./config/db')
-const cookieParser =  require('cookie-parser');
+
+const main = require('./config/db');
+const cookieParser = require('cookie-parser');
 const authRouter = require("./routes/userAuth");
 const redisClient = require('./config/redis');
 const problemRouter = require("./routes/problemCreator");
-const submitRouter = require("./routes/submit")
-const aiRouter = require("./routes/aiChatting")
+const submitRouter = require("./routes/submit");
+const aiRouter = require("./routes/aiChatting");
 const videoRouter = require("./routes/videoCreator");
-const cors = require('cors')
+const cors = require('cors'); // ✅ Only once
 
-
-
-app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true 
-}))
+// ✅ Correct CORS for Local + Production
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://abhiintellicode.netlify.app",
+    ],
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(cookieParser());
 
-app.use('/user',authRouter);
-app.use('/problem',problemRouter);
-app.use('/submission',submitRouter);
-app.use('/ai',aiRouter);
-app.use("/video",videoRouter);
+app.use('/user', authRouter);
+app.use('/problem', problemRouter);
+app.use('/submission', submitRouter);
+app.use('/ai', aiRouter);
+app.use("/video", videoRouter);
 
+const InitalizeConnection = async () => {
+  try {
+    await Promise.all([main(), redisClient.connect()]);
+    console.log("DB Connected");
 
-const InitalizeConnection = async ()=>{
-    try{
+    app.listen(process.env.PORT, () => {
+      console.log("Server listening at port number: " + process.env.PORT);
+    });
 
-        await Promise.all([main(),redisClient.connect()]);
-        console.log("DB Connected");
-        
-        app.listen(process.env.PORT, ()=>{
-            console.log("Server listening at port number: "+ process.env.PORT);
-        })
-
-    }
-    catch(err){
-        console.log("Error: "+err);
-    }
-}
-
+  } catch (err) {
+    console.log("Error: " + err);
+  }
+};
 
 InitalizeConnection();
-
