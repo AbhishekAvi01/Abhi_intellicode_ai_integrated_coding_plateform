@@ -1,141 +1,314 @@
+// const redisClient = require("../config/redis");
+// const User =  require("../models/user")
+// const validate = require('../utils/validator');
+// const bcrypt = require("bcrypt");
+// const jwt = require('jsonwebtoken');
+// const Submission = require("../models/submission")
+
+
+// const register = async (req,res)=>{
+    
+//     try{
+        
+
+//       validate(req.body); 
+//       const {firstName, emailId, password}  = req.body;
+
+//       req.body.password = await bcrypt.hash(password, 10);
+//       req.body.role = 'user'
+//     //
+    
+//      const user =  await User.create(req.body);
+//      const token =  jwt.sign({_id:user._id , emailId:emailId, role:'user'},process.env.JWT_KEY,{expiresIn: 60*60});
+//      const reply = {
+//         firstName: user.firstName,
+//         emailId: user.emailId,
+//         _id: user._id,
+//         role:user.role,
+//     }
+    
+//      res.cookie('token',token,{maxAge: 60*60*1000});
+//      res.status(201).json({
+//         user:reply,
+//         message:"Loggin Successfully"
+//     })
+//     }
+//     catch(err){
+//         res.status(400).send("Error: "+err);
+//     }
+// }
+
+
+// const login = async (req,res)=>{
+
+//     try{
+//         const {emailId, password} = req.body;
+
+//         if(!emailId)
+//             throw new Error("Invalid Credentials");
+//         if(!password)
+//             throw new Error("Invalid Credentials");
+
+//         const user = await User.findOne({emailId});
+
+//         const match = await bcrypt.compare(password,user.password);
+
+//         if(!match)
+//             throw new Error("Invalid Credentials");
+
+//         const reply = {
+//             firstName: user.firstName,
+//             emailId: user.emailId,
+//             _id: user._id,
+//             role:user.role,
+//         }
+
+//         const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
+//         res.cookie('token',token,{maxAge: 60*60*1000});
+//         res.status(201).json({
+//             user:reply,
+//             message:"Loggin Successfully"
+//         })
+//     }
+//     catch(err){
+//         res.status(401).send("Error: "+err);
+//     }
+// }
+
+
+
+// const logout = async(req,res)=>{
+
+//     try{
+//         const {token} = req.cookies;
+//         const payload = jwt.decode(token);
+
+
+//         await redisClient.set(`token:${token}`,'Blocked');
+//         await redisClient.expireAt(`token:${token}`,payload.exp);
+    
+
+//     res.cookie("token",null,{expires: new Date(Date.now())});
+//     res.send("Logged Out Succesfully");
+
+//     }
+//     catch(err){
+//        res.status(503).send("Error: "+err);
+//     }
+// }
+
+
+// const adminRegister = async(req,res)=>{
+//     try{
+         
+//       validate(req.body); 
+//       const {firstName, emailId, password}  = req.body;
+
+//       req.body.password = await bcrypt.hash(password, 10);
+    
+    
+//      const user =  await User.create(req.body);
+//      const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
+//      res.cookie('token',token,{maxAge: 60*60*1000});
+//      res.status(201).send("User Registered Successfully");
+//     }
+//     catch(err){
+//         res.status(400).send("Error: "+err);
+//     }
+// }
+
+// const deleteProfile = async(req,res)=>{
+  
+//     try{
+//        const userId = req.result._id;
+      
+
+//     await User.findByIdAndDelete(userId);
+
+    
+    
+//     res.status(200).send("Deleted Successfully");
+
+//     }
+//     catch(err){
+      
+//         res.status(500).send("Internal Server Error");
+//     }
+// }
+
+
+// module.exports = {register, login,logout,adminRegister,deleteProfile};
+
+//---------------------------------------------------------------------------------
 const redisClient = require("../config/redis");
-const User =  require("../models/user")
+const User = require("../models/user");
 const validate = require('../utils/validator');
 const bcrypt = require("bcrypt");
 const jwt = require('jsonwebtoken');
-const Submission = require("../models/submission")
+const Submission = require("../models/submission");
 
 
-const register = async (req,res)=>{
-    
-    try{
-        
+// ================= REGISTER =================
+const register = async (req, res) => {
+  try {
+    validate(req.body);
+    const { firstName, emailId, password } = req.body;
 
-      validate(req.body); 
-      const {firstName, emailId, password}  = req.body;
+    req.body.password = await bcrypt.hash(password, 10);
+    req.body.role = 'user';
 
-      req.body.password = await bcrypt.hash(password, 10);
-      req.body.role = 'user'
-    //
-    
-     const user =  await User.create(req.body);
-     const token =  jwt.sign({_id:user._id , emailId:emailId, role:'user'},process.env.JWT_KEY,{expiresIn: 60*60});
-     const reply = {
-        firstName: user.firstName,
-        emailId: user.emailId,
-        _id: user._id,
-        role:user.role,
-    }
-    
-     res.cookie('token',token,{maxAge: 60*60*1000});
-     res.status(201).json({
-        user:reply,
-        message:"Loggin Successfully"
-    })
-    }
-    catch(err){
-        res.status(400).send("Error: "+err);
-    }
-}
+    const user = await User.create(req.body);
 
+    const token = jwt.sign(
+      { _id: user._id, emailId, role: 'user' },
+      process.env.JWT_KEY,
+      { expiresIn: 60 * 60 }
+    );
 
-const login = async (req,res)=>{
+    const reply = {
+      firstName: user.firstName,
+      emailId: user.emailId,
+      _id: user._id,
+      role: user.role,
+    };
 
-    try{
-        const {emailId, password} = req.body;
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      maxAge: 60 * 60 * 1000,
+    });
 
-        if(!emailId)
-            throw new Error("Invalid Credentials");
-        if(!password)
-            throw new Error("Invalid Credentials");
+    res.status(201).json({
+      user: reply,
+      message: "Login Successfully"
+    });
 
-        const user = await User.findOne({emailId});
-
-        const match = await bcrypt.compare(password,user.password);
-
-        if(!match)
-            throw new Error("Invalid Credentials");
-
-        const reply = {
-            firstName: user.firstName,
-            emailId: user.emailId,
-            _id: user._id,
-            role:user.role,
-        }
-
-        const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
-        res.cookie('token',token,{maxAge: 60*60*1000});
-        res.status(201).json({
-            user:reply,
-            message:"Loggin Successfully"
-        })
-    }
-    catch(err){
-        res.status(401).send("Error: "+err);
-    }
-}
+  } catch (err) {
+    res.status(400).send("Error: " + err.message);
+  }
+};
 
 
+// ================= LOGIN =================
+const login = async (req, res) => {
+  try {
+    const { emailId, password } = req.body;
 
-const logout = async(req,res)=>{
+    if (!emailId || !password)
+      throw new Error("Invalid Credentials");
 
-    try{
-        const {token} = req.cookies;
-        const payload = jwt.decode(token);
+    const user = await User.findOne({ emailId });
+    if (!user)
+      throw new Error("Invalid Credentials");
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match)
+      throw new Error("Invalid Credentials");
+
+    const reply = {
+      firstName: user.firstName,
+      emailId: user.emailId,
+      _id: user._id,
+      role: user.role,
+    };
+
+    const token = jwt.sign(
+      { _id: user._id, emailId, role: user.role },
+      process.env.JWT_KEY,
+      { expiresIn: 60 * 60 }
+    );
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      maxAge: 60 * 60 * 1000,
+    });
+
+    res.status(200).json({
+      user: reply,
+      message: "Login Successfully"
+    });
+
+  } catch (err) {
+    res.status(401).send("Error: " + err.message);
+  }
+};
 
 
-        await redisClient.set(`token:${token}`,'Blocked');
-        await redisClient.expireAt(`token:${token}`,payload.exp);
-    
+// ================= LOGOUT =================
+const logout = async (req, res) => {
+  try {
+    const { token } = req.cookies;
 
-    res.cookie("token",null,{expires: new Date(Date.now())});
-    res.send("Logged Out Succesfully");
+    const payload = jwt.decode(token);
 
-    }
-    catch(err){
-       res.status(503).send("Error: "+err);
-    }
-}
+    await redisClient.set(`token:${token}`, 'Blocked');
+    await redisClient.expireAt(`token:${token}`, payload.exp);
+
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+    });
+
+    res.status(200).send("Logged Out Successfully");
+
+  } catch (err) {
+    res.status(503).send("Error: " + err.message);
+  }
+};
 
 
-const adminRegister = async(req,res)=>{
-    try{
-         
-      validate(req.body); 
-      const {firstName, emailId, password}  = req.body;
+// ================= ADMIN REGISTER =================
+const adminRegister = async (req, res) => {
+  try {
+    validate(req.body);
 
-      req.body.password = await bcrypt.hash(password, 10);
-    
-    
-     const user =  await User.create(req.body);
-     const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
-     res.cookie('token',token,{maxAge: 60*60*1000});
-     res.status(201).send("User Registered Successfully");
-    }
-    catch(err){
-        res.status(400).send("Error: "+err);
-    }
-}
+    const { emailId, password } = req.body;
 
-const deleteProfile = async(req,res)=>{
-  
-    try{
-       const userId = req.result._id;
-      
+    req.body.password = await bcrypt.hash(password, 10);
 
+    const user = await User.create(req.body);
+
+    const token = jwt.sign(
+      { _id: user._id, emailId, role: user.role },
+      process.env.JWT_KEY,
+      { expiresIn: 60 * 60 }
+    );
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      maxAge: 60 * 60 * 1000,
+    });
+
+    res.status(201).send("Admin Registered Successfully");
+
+  } catch (err) {
+    res.status(400).send("Error: " + err.message);
+  }
+};
+
+
+// ================= DELETE PROFILE =================
+const deleteProfile = async (req, res) => {
+  try {
+    const userId = req.result._id;
     await User.findByIdAndDelete(userId);
-
-    
-    
     res.status(200).send("Deleted Successfully");
-
-    }
-    catch(err){
-      
-        res.status(500).send("Internal Server Error");
-    }
-}
+  } catch (err) {
+    res.status(500).send("Internal Server Error");
+  }
+};
 
 
-module.exports = {register, login,logout,adminRegister,deleteProfile};
-
+module.exports = {
+  register,
+  login,
+  logout,
+  adminRegister,
+  deleteProfile
+};
